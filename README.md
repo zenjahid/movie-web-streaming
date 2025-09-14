@@ -49,6 +49,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 # Site URL (important for authentication redirects)
 NEXT_PUBLIC_SITE_URL=your_production_url
+
+# Google Gemini API Key (for sentiment analysis)
+GOOGLE_GEMINI_API_KEY=your_google_gemini_api_key
 ```
 
 ### Authentication Configuration

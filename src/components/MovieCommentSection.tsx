@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+// Remove the import since we're no longer using the client-side sentiment analysis
 
 interface CommentWithProfile {
   id: number;
@@ -252,14 +253,15 @@ export function MovieCommentSection({ movieId }: { movieId: number }) {
     setIsSubmitting(true);
     try {
       // 1. Gửi nội dung comment đến API phân tích cảm xúc
-      const sentimentRes = await fetch('https://sentiment-api-ov5h.onrender.com/predict', {
+      const sentimentRes = await fetch('/api/sentiment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: newComment })
       });
+      
       if (!sentimentRes.ok) throw new Error('Không thể phân tích cảm xúc');
       const sentimentData = await sentimentRes.json();
-      const sentiment = sentimentData.sentiment || null;
+      const sentiment = sentimentData.sentiment || 'neutral';
 
       // 2. Lưu comment vào Supabase kèm sentiment
       const { data: insertedComment, error } = await supabase.from("comments").insert({ content: newComment, user_id: user.id, movie_id: movieId, sentiment }).select("*, profiles(full_name, avatar_url)").single();

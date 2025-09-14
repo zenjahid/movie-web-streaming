@@ -4,7 +4,7 @@ import { WatchTrailerButton } from '@/components/WatchTrailerButton';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { MovieCommentSection } from '@/components/MovieCommentSection';
 import MovieRating from '@/components/MovieRating';
-import { RecommendedMovies } from '@/components/RecommendedMovies';
+import { RecommendedMoviesClient } from '@/components/RecommendedMoviesClient';
 
 interface Genre {
     id: number;
@@ -41,27 +41,9 @@ async function getMovieData(id: string) {
     }
 }
 
-async function getRecommendedMovies(movieId: string) {
-    try {
-        const res = await fetch(`https://recommend-movie-content-based.onrender.com/recommend?movie_id=${movieId}&top_n=10`);
-        const data = await res.json();
-
-        if (!res.ok) {
-            console.error(`Failed to fetch recommended movies: ${res.status} ${res.statusText}`);
-            return [];
-        }
-
-        return data;
-    } catch (error) {
-        console.error('Error fetching recommended movies:', error);
-        return [];
-    }
-}
-
 export default async function MovieDetailPage({ params }: MovieDetailPageProps) {
     const { id } = await params;
     const movie = await getMovieData(id);
-    const recommendedMovies = await getRecommendedMovies(id);
 
     if (!movie) {
         return (
@@ -158,7 +140,7 @@ export default async function MovieDetailPage({ params }: MovieDetailPageProps) 
                     <div className="w-full bg-gradient-to-t from-zinc-950/80 via-zinc-950/60 to-transparent px-4 pb-8 pt-8 md:pt-12">
                         <div className="mt-16 md:mt-20">
                             <MovieInfo />
-                            <RecommendedMovies recommendedMovies={recommendedMovies} />
+                            <RecommendedMoviesClient movieId={movie.id} />
                             <MovieCast />
                             <MovieCommentSection movieId={movie.id} />
                         </div>
