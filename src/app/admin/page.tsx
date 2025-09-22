@@ -7,8 +7,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Users, Star, MessageCircle, Film, TrendingUp, Activity, RefreshCw } from 'lucide-react'
+import { Users, Star, MessageCircle, Film, TrendingUp, Activity, RefreshCw, Server } from 'lucide-react'
 import { useState, useEffect } from 'react'
+
+interface MovieUpdate {
+  id: number
+  update_timestamp: string
+  total_movies_before: number
+  total_movies_after: number
+  new_movies_added: number
+  updated_movies_count: number
+  deleted_movies_count: number
+  update_source: string
+  update_status: string
+  notes: string
+}
 
 interface AnalyticsData {
   totalUsers: number
@@ -39,6 +52,7 @@ interface AnalyticsData {
     negative: number
     neutral: number
   }
+  latestMovieUpdate: MovieUpdate | null
 }
 
 interface RecentUser {
@@ -83,6 +97,18 @@ export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [recommendationServerStatus, setRecommendationServerStatus] = useState<'online' | 'offline' | 'checking'>('checking');
+
+  const checkRecommendationServerStatus = async () => {
+    setRecommendationServerStatus('checking');
+    try {
+      const response = await fetch('/api/admin/recommendation-server-status');
+      const data = await response.json();
+      setRecommendationServerStatus(data.status);
+    } catch (error) {
+      setRecommendationServerStatus('offline');
+    }
+  };
 
   // Check admin status and load data on client side
   useEffect(() => {
@@ -103,6 +129,9 @@ export default function AdminPage() {
         const analyticsResponse = await fetch('/api/admin/analytics')
         const analyticsData = await analyticsResponse.json()
         setAnalytics(analyticsData)
+
+        // Check recommendation server status
+        checkRecommendationServerStatus();
       } catch (error) {
         console.error('Error checking admin or loading data:', error)
         window.location.href = '/'
@@ -231,7 +260,7 @@ export default function AdminPage() {
       )}
 
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5 mb-8">
         <StatCard
           title="Tổng người dùng"
           value={analytics.totalUsers}
@@ -256,7 +285,86 @@ export default function AdminPage() {
           description="Số phim trong database"
           icon={Film}
         />
+        {analytics.latestMovieUpdate && (
+          <StatCard
+            title="Cập nhật cuối"
+            value={new Date(analytics.latestMovieUpdate.update_timestamp).toLocaleDateString('vi-VN')}
+            description={`Thêm: ${analytics.latestMovieUpdate.new_movies_added || 0} phim`}
+            icon={Activity}
+          />
+        )}
       </div>
+
+      {/* Server Status */}
+      <div className="mb-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Server className="h-5 w-5" />
+              Trạng thái Server Gợi ý
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className={`h-3 w-3 rounded-full ${recommendationServerStatus === 'online' ? 'bg-green-500' : recommendationServerStatus === 'offline' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
+              <p className="font-medium">
+                {recommendationServerStatus === 'online' ? 'Online' : recommendationServerStatus === 'offline' ? 'Offline' : 'Checking...'}
+              </p>
+            </div>
+            <Button onClick={checkRecommendationServerStatus} size="sm" variant="outline">
+              <RefreshCw className={`h-4 w-4 ${recommendationServerStatus === 'checking' ? 'animate-spin' : ''}`} />
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Movie Update Info */}
+      {analytics.latestMovieUpdate && (
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <RefreshCw className="h-5 w-5" />
+                Thông tin cập nhật phim gần đây
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Thời gian</p>
+                  <p className="font-medium">
+                    {new Date(analytics.latestMovieUpdate.update_timestamp).toLocaleString('vi-VN')}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Phim mới</p>
+                  <p className="font-medium text-green-600">
+                    +{analytics.latestMovieUpdate.new_movies_added || 0}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Tổng phim trước</p>
+                  <p className="font-medium">
+                    {analytics.latestMovieUpdate.total_movies_before || 0}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Tổng phim sau</p>
+                  <p className="font-medium">
+                    {analytics.latestMovieUpdate.total_movies_after || 0}
+                  </p>
+                </div>
+              </div>
+              {analytics.latestMovieUpdate.notes && (
+                <div className="mt-4 p-3 bg-muted rounded-md">
+                  <p className="text-sm font-medium mb-1">Ghi chú:</p>
+                  <p className="text-sm">{analytics.latestMovieUpdate.notes}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList>

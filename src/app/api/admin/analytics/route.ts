@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isUserAdmin } from '@/lib/auth-server'
 import { createClient } from '@/lib/supabase/server'
+import { getLatestMovieUpdate } from '@/lib/database/movie-updates'
 
 interface UserStats {
   total_users: number
@@ -114,6 +115,9 @@ export async function GET() {
       return acc
     }, { positive: 0, negative: 0, neutral: 0 }) || { positive: 0, negative: 0, neutral: 0 }
 
+    // Get latest movie update information
+    const { data: latestMovieUpdate } = await getLatestMovieUpdate()
+
     const analyticsData = {
       totalUsers: userStats?.total_users || 0,
       totalFavorites: userStats?.total_favorites || 0,
@@ -127,7 +131,8 @@ export async function GET() {
       })),
       popularMovies: popularMoviesWithCounts,
       recentComments: formattedComments,
-      sentimentStats
+      sentimentStats,
+      latestMovieUpdate: latestMovieUpdate || null
     }
 
     return NextResponse.json(analyticsData)
@@ -143,7 +148,8 @@ export async function GET() {
         recentUsers: [],
         popularMovies: [],
         recentComments: [],
-        sentimentStats: { positive: 0, negative: 0, neutral: 0 }
+        sentimentStats: { positive: 0, negative: 0, neutral: 0 },
+        latestMovieUpdate: null
       }
     }, { status: 500 })
   }

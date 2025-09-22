@@ -19,6 +19,9 @@ interface FavoriteMovie {
     poster_path: string;
     vote_average: number; // MovieCard might need this, let's provide a default
     release_date: string; // MovieCard might need this, let's provide a default
+    overview: string; // Add this to match Movie
+    genre_ids: number[]; // Add this to match Movie
+    [key: string]: unknown; // Add this to match Movie
 }
 
 export default function FavoritesPage() {
@@ -49,7 +52,9 @@ export default function FavoritesPage() {
                         title: fav.movie_title,
                         poster_path: fav.movie_poster_path,
                         vote_average: 0, // Default value
-                        release_date: '' // Default value
+                        release_date: '', // Default value
+                        overview: '', // Add this
+                        genre_ids: [], // Add this
                     }));
                     setFavorites(formattedFavorites);
                 }
